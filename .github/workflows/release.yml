@@ -25,7 +25,7 @@ jobs:
     name: Installer and portable build
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           # On a tag push this is the tag; on manual dispatch it is the tag the
           # operator named, so the build matches the release it attaches to.
