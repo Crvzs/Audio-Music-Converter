@@ -79,7 +79,9 @@ jobs:
             dist/*-setup.exe
             dist/*-portable-*.zip
             dist/SHA256SUMS.txt
-          draft: true
+          # Published straight away: the artifacts have already passed the same
+          # checks as main, and the release page is the download page.
+          draft: false
           generate_release_notes: true
           body: |
             MusicConverter is an independent converter, not affiliated with
