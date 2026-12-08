@@ -1,0 +1,26 @@
+name: Audit
+
+# Deliberately not triggered by pull_request: fork PRs receive a read-only
+# token, so a check-writing action would fail for outside contributors. Pushes
+# to the default branch and the weekly run cover the same dependency set.
+on:
+  push:
+    branches: [main, master]
+  schedule:
+    # Weekly, so a newly published advisory is noticed without a code change.
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  checks: write
+
+jobs:
+  audit:
+    name: cargo audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: rustsec/audit-check@v2
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}

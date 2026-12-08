@@ -1,0 +1,99 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to rebuild (for example v0.1.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+# A release build downloads ~180 MB of FFmpeg and must not be cancelled by a
+# later tag push for a different version.
+concurrency:
+  group: release-${{ github.event.inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  windows:
+    name: Installer and portable build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # On a tag push this is the tag; on manual dispatch it is the tag the
+          # operator named, so the build matches the release it attaches to.
+          ref: ${{ github.event.inputs.tag || github.ref }}
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Install FFmpeg (for the tests, not for packaging)
+        run: choco install ffmpeg -y --no-progress
+
+      - name: Install Inno Setup
+        run: choco install innosetup -y --no-progress
+
+      # A tag must never ship a commit that has not passed the same checks as
+      # main, so the release job re-runs them before packaging.
+      - name: Check the tag matches Cargo.toml
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ github.event.inputs.tag || github.ref_name }}
+        run: |
+          $version = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
+          if ("v$version" -ne $env:RELEASE_TAG) {
+            throw "Release tag $env:RELEASE_TAG does not match Cargo.toml version $version"
+          }
+
+      - name: Formatting
+        run: cargo fmt --all -- --check
+
+      - name: Clippy
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: Tests
+        run: cargo test --release --bins
+
+      # The script downloads the LGPL FFmpeg build, refuses a GPL one, stages
+      # the licence texts, verifies the staged app with --check, compiles the
+      # installer and writes SHA256SUMS.txt.
+      - name: Build installer and portable zip
+        shell: pwsh
+        run: ./scripts/build-release.ps1
+
+      - name: Attach to release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event.inputs.tag || github.ref_name }}
+          files: |
+            dist/*-setup.exe
+            dist/*-portable-*.zip
+            dist/SHA256SUMS.txt
+          draft: true
+          generate_release_notes: true
+          body: |
+            MusicConverter is an independent converter, not affiliated with
+            dBpoweramp or Illustrate.
+
+            **Requirements:** Windows 10/11, 64-bit. Nothing else to install —
+            FFmpeg is bundled.
+
+            - `musicconverter-*-setup.exe` — per-user installer (no admin).
+              The build is unsigned, so Windows SmartScreen may warn on first
+              run: choose **More info -> Run anyway**.
+            - `musicconverter-*-portable-x64.zip` — unzip and run, no install.
+
+            The bundled FFmpeg is an LGPL build; its version, SHA-256 and the
+            written source offer are in the installed `licenses\` folder.
+
+            Verify downloads against `SHA256SUMS.txt`.

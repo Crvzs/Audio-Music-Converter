@@ -1,0 +1,5 @@
+[toolchain]
+# egui 0.32 requires 1.85; keep the toolchain unpinned to "stable" so CI tracks
+# the same compiler users get from rustup.
+channel = "stable"
+components = ["rustfmt", "clippy"]

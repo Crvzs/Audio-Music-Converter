@@ -1,0 +1,175 @@
+{
+  "version": 1,
+  "values": [
+    {
+      "name": "default maximum name length",
+      "group": "naming",
+      "value": 80,
+      "unit": "characters",
+      "source": "function 0x1400395d0, template item [MAXLENGTH]80 at 0x1401276d8 and 0x140127980"
+    },
+    {
+      "name": "default naming template",
+      "group": "naming",
+      "value": "[MAXLENGTH]80,[IFVALUE]album artist,[album artist],[IFCOMP]Various Artists[][IF!COMP][artist][][][]\\[MAXLENGTH]80,[album][][IFMULTI], Disc [disc][]\\[MAXLENGTH]80,[track] [artist] - [title][]",
+      "unit": "template string",
+      "source": "string at 0x140127980, referenced from 0x1400395d0"
+    },
+    {
+      "name": "template validation message box icon",
+      "group": "naming",
+      "value": 64,
+      "unit": "MB_ICONINFORMATION (0x40)",
+      "source": "function 0x140038e20, MessageBoxW type 0x40; used in the rebuild as TEMPLATE_VALIDATION_MSG_ICON in naming.rs, mapped to an info icon by validation_severity()"
+    },
+    {
+      "name": "dynamic item token count",
+      "group": "naming",
+      "value": 61,
+      "unit": "literal [token] strings searched",
+      "source": "function 0x14007fbb0 referenced strings, complete table; used as naming.rs::DYNAMIC_TOKENS"
+    },
+    {
+      "group": "ui",
+      "name": "clear all confirmation buttons",
+      "source": "function 0x14005d370 command 0x9c5e, mov r9d,0x24 before MessageBoxW at 0x140115a08",
+      "unit": "uType bit flags",
+      "value": 36
+    },
+    {
+      "name": "template validation message box caption",
+      "group": "naming",
+      "value": "dBpoweramp",
+      "unit": "window caption",
+      "source": "function 0x140038e20, L\"dBpoweramp\" third argument to MessageBoxW; used as TEMPLATE_VALIDATION_CAPTION in naming.rs and ui/naming_editor.rs"
+    },
+    {
+      "name": "template must contain a dynamic item",
+      "group": "naming",
+      "value": "Naming has to be formed using dynamic items (such as [title] or [track]) otherwise every track will have the same filename.",
+      "unit": "message text",
+      "source": "function 0x140038e20; the accept condition is a literal case-insensitive search of the raw template text for one of 61 [token] strings in 0x14007fbb0"
+    },
+    {
+      "name": "reset template value",
+      "group": "naming",
+      "value": "[origdrive]",
+      "unit": "template string",
+      "source": "function 0x1400395d0, SetWindowTextW to the Reset control"
+    },
+    {
+      "name": "built-in keep-path menu template",
+      "group": "naming",
+      "value": "[TRIMFIRSTFOLDER][origpath][]",
+      "unit": "template string",
+      "source": "function 0x1400395d0"
+    },
+    {
+      "name": "built-in keep-name menu template",
+      "group": "naming",
+      "value": "[TRIMFIRSTFOLDER][TRIMFIRSTFOLDER][origpath][][]\\[origfilename]",
+      "unit": "template string",
+      "source": "function 0x1400395d0"
+    },
+    {
+      "name": "invalid file name characters",
+      "group": "naming",
+      "value": "\"'>»<«?¿:;\\-/-*-|-",
+      "unit": "character set",
+      "source": "literal at 0x140128e60, default for config key FileNameChrReplace read in 0x14004e100; 0x140088dc0 treats it as a pair table where \"*\" marks a character to delete and \"-\" separates entries"
+    },
+    {
+      "name": "[MAXLENGTH] token syntax",
+      "group": "naming",
+      "value": "[MAXLENGTH]maxlength,string[]",
+      "unit": "template syntax",
+      "source": "string at 0x1401276d8, label \"Maximum Length\" at 0x1401276b8; a count, a comma, the text to limit, then [] closes it"
+    },
+    {
+      "name": "invalid characters replacement character",
+      "group": "naming",
+      "value": "_",
+      "unit": "character",
+      "estimated": true,
+      "source": "not recoverable: 0x14004e100 reads only FileNameChrReplace and FileNameANSIFilenameOnly, and no third config key or literal holds a replacement; '*' entries are deleted rather than replaced. Underscore shown for honesty, not read from the program"
+    },
+    {
+      "name": "track number zero padding width",
+      "group": "naming",
+      "value": 2,
+      "unit": "digits",
+      "estimated": true,
+      "source": "no %02d-style format string exists in the file; width inferred from the default template"
+    },
+    {
+      "name": "MP3 bitrate",
+      "group": "conversion",
+      "value": 320,
+      "unit": "kbps",
+      "estimated": true,
+      "source": "not found: no bitrate, Quality or Compression strings in MusicConverter.exe"
+    },
+    {
+      "name": "FLAC compression level",
+      "group": "conversion",
+      "value": 5,
+      "unit": "level",
+      "estimated": true,
+      "source": "not found in MusicConverter.exe"
+    },
+    {
+      "name": "OGG Vorbis quality",
+      "group": "conversion",
+      "value": 6.0,
+      "unit": "quality scale 0-10",
+      "estimated": true,
+      "source": "not found in MusicConverter.exe"
+    },
+    {
+      "name": "AAC bitrate",
+      "group": "conversion",
+      "value": 256,
+      "unit": "kbps",
+      "estimated": true,
+      "source": "not found in MusicConverter.exe"
+    },
+    {
+      "name": "Opus bitrate",
+      "group": "conversion",
+      "value": 192,
+      "unit": "kbps",
+      "estimated": true,
+      "source": "not found in MusicConverter.exe"
+    },
+    {
+      "name": "screenshot warm-up frames",
+      "group": "screenshot",
+      "value": 120,
+      "unit": "frames",
+      "estimated": true,
+      "source": "not from the original; chosen to let the egui layout settle"
+    },
+    {
+      "name": "screenshot warm-up delay",
+      "group": "screenshot",
+      "value": 750,
+      "unit": "milliseconds",
+      "estimated": true,
+      "source": "not from the original; chosen to let fonts load"
+    },
+    {
+      "name": "token registry function",
+      "group": "naming",
+      "value": "0x140075600",
+      "unit": "function address",
+      "source": "decompiled: maps each [token] to its tag name; metadata tokens gated on a flag"
+    },
+    {
+      "name": "template render and validation function",
+      "group": "naming",
+      "value": "0x140038e20",
+      "unit": "function address",
+      "source": "decompiled: reads both edit boxes, validates, EndDialog(hwnd, 1) to accept"
+    }
+  ]
+}

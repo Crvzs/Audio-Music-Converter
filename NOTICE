@@ -1,0 +1,63 @@
+# Notices
+
+MusicConverter is an independent project. It is **not affiliated with,
+endorsed by, sponsored by, or connected to Illustrate**, the authors of
+dBpoweramp Music Converter.
+
+## Provenance of the behaviour
+
+The naming-template language, the queue/confirmation behaviour and the wording
+of a small number of UI strings were described by observing the behaviour of a
+legitimately installed copy of dBpoweramp Music Converter, for the purpose of
+building an interoperable replacement. The evidence for each recovered value —
+including the addresses it was read from — is recorded in
+[`MECHANICS.md`](MECHANICS.md) and [`mechanics.json`](mechanics.json).
+
+No code, binaries, icons, fonts, documentation or other assets from that
+product are included in, or derived into, this repository. All source code
+here was written from scratch; the recovered material is behavioural
+documentation (what a button does, what a template token means, what a dialog
+says), not copied implementation.
+
+## Trademarks
+
+"dBpoweramp" and "Music Converter" are trademarks of their respective owners
+and are used here only descriptively, to state what this project is compatible
+with. No logo, wordmark or trade dress of that product is reproduced.
+
+## Typefaces
+
+Fraunces and Archivo are used under the SIL Open Font License 1.1; Departure
+Mono is used under the MIT licence. All three are bundled in
+[`assets/fonts/`](assets/fonts/) together with their licence texts.
+
+## Visual design
+
+The visual language of this application is a pastiche of the Observer OS site at
+[crvzs.xyz](https://crvzs.xyz), used with attribution in the application's rail
+and footer.
+
+## Third-party code
+
+See [`THIRD_PARTY.md`](THIRD_PARTY.md) for the crates and licences that make up
+the binary.
+
+## FFmpeg
+
+FFmpeg is **not** part of this repository, and the source tree here neither
+contains nor links it. The Windows installer and the portable zip published on
+the Releases page each bundle an unmodified, official **LGPL** build of FFmpeg
+(`ffmpeg.exe`), which MusicConverter runs as a separate child process.
+
+- Licence: GNU Lesser General Public License, version 2.1 or later. The full
+  text is installed as `licenses\COPYING.LGPLv2.1`.
+- The exact version string, download URL and SHA-256 of the shipped binary are
+  recorded in `licenses\FFMPEG-BUILD.txt`.
+- The corresponding source is offered for three years; see
+  [`SOURCE-OFFER.md`](SOURCE-OFFER.md) and
+  `licenses\FFMPEG-SOURCE-OFFER.txt`.
+- The packaged build is checked for `--enable-gpl` / `--enable-nonfree` before
+  it is accepted, so no GPL-only component is ever shipped.
+
+"FFmpeg" is a trademark of Fabrice Bellard, originator of the FFmpeg project.
+This project is not affiliated with or endorsed by the FFmpeg project.

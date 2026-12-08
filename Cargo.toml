@@ -1,0 +1,33 @@
+[package]
+name = "musicconverter"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+description = "Batch audio file converter with a recovered dBpoweramp-style naming template engine"
+license = "MIT"
+readme = "README.md"
+repository = "https://github.com/Crvzs/Audio-Music-Converter"
+homepage = "https://github.com/Crvzs/Audio-Music-Converter"
+publish = false
+build = "build.rs"
+
+[target.'cfg(windows)'.build-dependencies]
+winresource = "0.1"
+
+[dependencies]
+eframe = "0.32"
+egui = { version = "0.32", features = ["accesskit", "default_fonts"] }
+tokio = { version = "1.42", features = ["full"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+walkdir = "2.5"
+regex = "1.10"
+anyhow = "1.0"
+chrono = { version = "0.4", features = ["serde"] }
+symphonia = { version = "0.6", features = ["default", "flac", "mp3", "vorbis", "ogg", "wav", "aac"] }
+clap = { version = "4.5", features = ["derive"] }
+directories = "5.0"
+rfd = "0.15"
+which = "8.0"
+num_cpus = "1.16"
+png = "0.18"
