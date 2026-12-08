@@ -4,6 +4,16 @@ All notable changes are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.2] - 2026-12-08
+
+### Fixed
+
+- The app and the installer no longer require the **Microsoft Visual C++
+  2015-2022 Redistributable**. The MSVC C runtime is linked statically, so a
+  clean Windows 10/11 installation can run MusicConverter with no prerequisite.
+  Previously it failed to start with "VCRUNTIME140.dll was not found" on
+  systems that had never installed another MSVC-built program.
+
 ## [0.1.1] - 2026-12-08
 
 Dependency and tooling refresh. No user-facing behaviour changes.

@@ -38,5 +38,16 @@ jobs:
       - name: Release build
         run: cargo build --release
 
+      # Guards against regressing to a dynamic MSVC CRT, which would make the
+      # app fail on a clean Windows install ("VCRUNTIME140.dll was not found").
+      - name: Check the binary is self-contained
+        shell: pwsh
+        run: |
+          $text = [System.Text.Encoding]::ASCII.GetString(
+            [System.IO.File]::ReadAllBytes("target\release\musicconverter.exe"))
+          if ($text -match "vcruntime140|msvcp140") {
+            throw "musicconverter.exe imports the Visual C++ runtime; the CRT must be static (.cargo/config.toml)."
+          }
+
       - name: Smoke test the binary
         run: .\target\release\musicconverter.exe --check

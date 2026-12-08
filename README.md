@@ -55,7 +55,8 @@ marked as an estimate rather than presented as fact.
   winget install Gyan.FFmpeg
   ```
 
-- Nothing else: no runtime, no service, no network access.
+- Nothing else: no runtime, no service, no network access, and no Visual C++
+  redistributable to install (the C runtime is linked statically).
 
 ## Install (recommended)
 

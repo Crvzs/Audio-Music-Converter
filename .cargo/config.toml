@@ -1,0 +1,13 @@
+# Link the MSVC C runtime statically.
+#
+# Rust's x86_64-pc-windows-msvc target links the dynamic CRT by default, which
+# makes the executable depend on VCRUNTIME140.dll. That DLL comes from the
+# "Microsoft Visual C++ 2015-2022 Redistributable", which is not part of
+# Windows: on a clean Windows 10/11 install the app then fails to start with
+# "VCRUNTIME140.dll was not found".
+#
+# Linking statically makes the binary self-contained, so the installer needs no
+# prerequisite and no elevation. Everything in the dependency graph is pure Rust
+# or FFI-only, so nothing has to be rebuilt against /MT by hand.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

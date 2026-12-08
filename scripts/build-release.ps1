@@ -73,6 +73,15 @@ $appExe = Join-Path $root "target\release\musicconverter.exe"
 if (-not (Test-Path $appExe)) { Fail "Missing $appExe" }
 Copy-Item $appExe (Join-Path $stage "musicconverter.exe")
 
+# A dynamic-CRT build cannot start on a clean Windows install (it needs the
+# Visual C++ Redistributable). The static CRT is configured in
+# .cargo/config.toml; refuse to package a binary that still imports it.
+$appText = [System.Text.Encoding]::ASCII.GetString(
+    [System.IO.File]::ReadAllBytes((Join-Path $stage "musicconverter.exe")))
+if ($appText -match "vcruntime140|msvcp140") {
+    Fail "musicconverter.exe still imports the Visual C++ runtime; build with the static CRT (.cargo/config.toml)."
+}
+
 # ---------------------------------------------------------------------------
 # 2. FFmpeg (LGPL only)
 # ---------------------------------------------------------------------------
