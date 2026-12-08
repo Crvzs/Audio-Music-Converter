@@ -3,6 +3,10 @@
 // Supports FLAC, MP3, WAV, OGG, AAC
 // Uses dBpoweramp naming template format for output files
 
+// Release builds hide their console window when launched from Explorer; see
+// `hide_own_console`. The binary stays console-subsystem so `--help` and
+// `--check` keep writing to the terminal like any other command-line tool.
+
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
@@ -1180,6 +1184,21 @@ fn drag_overlay(ctx: &Context) {
 }
 
 fn main() -> Result<()> {
+    // Started from Explorer or the Start menu: there is a console window that
+    // Windows created just for us, and it must not sit behind the app. Started
+    // from a terminal, the console belongs to the shell and is left alone.
+    if std::env::args_os().len() == 1 {
+        hide_own_console();
+    }
+
+    // Never exit silently: a startup failure would otherwise look like the
+    // window flashing and vanishing.
+    std::panic::set_hook(Box::new(|info| {
+        report_fatal(&format!(
+            "MusicConverter hit an unexpected error:\n\n{info}"
+        ));
+    }));
+
     let args = Args::parse();
 
     if args.check {
@@ -1213,18 +1232,25 @@ fn main() -> Result<()> {
                     builder.with_activate_ignoring_other_apps(false);
                 }
             })),
+            renderer: eframe::Renderer::Wgpu,
             ..Default::default()
         };
 
-        return eframe::run_native(
+        let result = eframe::run_native(
             APP_TITLE,
             native_options,
             Box::new(move |cc| {
                 theme::install(&cc.egui_ctx);
                 Ok(Box::new(ScreenshotApp::new(cc, screenshot_path, state)))
             }),
-        )
-        .map_err(|e| anyhow::anyhow!("eframe error: {}", e));
+        );
+        if let Err(error) = result {
+            report_fatal(&format!(
+                "Could not open a window for the screenshot:\n\n{error}"
+            ));
+            std::process::exit(1);
+        }
+        return Ok(());
     }
 
     let saved_size = settings::load()
@@ -1239,10 +1265,11 @@ fn main() -> Result<()> {
             .with_icon(std::sync::Arc::new(theme::app_icon()))
             .with_inner_size([saved_size[0].max(1080.0), saved_size[1].max(680.0)])
             .with_min_inner_size([1080.0, 680.0]),
+        renderer: eframe::Renderer::Wgpu,
         ..Default::default()
     };
 
-    eframe::run_native(
+    let result = eframe::run_native(
         APP_TITLE,
         native_options,
         Box::new(move |cc| {
@@ -1257,8 +1284,71 @@ fn main() -> Result<()> {
             }
             Ok(Box::new(app))
         }),
-    )
-    .map_err(|e| anyhow::anyhow!("eframe error: {}", e))
+    );
+    if let Err(error) = result {
+        report_fatal(&format!("Could not open the window:\n\n{error}"));
+        std::process::exit(1);
+    }
+    Ok(())
+}
+
+/// Hide the console window Windows created for this process.
+///
+/// A console-subsystem app launched from Explorer gets a console of its own; it
+/// would otherwise stay open behind the GUI. When the app is started from a
+/// terminal, `GetConsoleProcessList` returns the shell as well, and the console
+/// is left untouched so the user's window survives.
+#[cfg(all(windows, not(debug_assertions)))]
+fn hide_own_console() {
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn GetConsoleProcessList(process_list: *mut u32, count: u32) -> u32;
+        fn GetConsoleWindow() -> *mut core::ffi::c_void;
+    }
+    #[link(name = "user32")]
+    extern "system" {
+        fn ShowWindow(window: *mut core::ffi::c_void, command: i32) -> i32;
+    }
+    const SW_HIDE: i32 = 0;
+
+    // Two entries are enough to tell "only me" from "shared with a shell".
+    let mut processes = [0u32; 2];
+    let count = unsafe { GetConsoleProcessList(processes.as_mut_ptr(), 2) };
+    if count == 1 {
+        let window = unsafe { GetConsoleWindow() };
+        if !window.is_null() {
+            unsafe {
+                ShowWindow(window, SW_HIDE);
+            }
+        }
+    }
+}
+
+#[cfg(not(all(windows, not(debug_assertions))))]
+fn hide_own_console() {}
+
+/// Report a fatal startup problem where the user can see it.
+///
+/// A double-clicked release hides its console, so a failure would otherwise look
+/// like the window flashing and disappearing. The message is also written next
+/// to the settings file so it can be attached to a bug report.
+fn report_fatal(message: &str) {
+    let mut text = message.to_string();
+    if let Some(path) = settings::settings_path() {
+        if let Some(parent) = path.parent() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+        let log = path.with_file_name("crash.log");
+        if std::fs::write(&log, &text).is_ok() {
+            text.push_str(&format!("\n\nDetails written to {}", log.display()));
+        }
+    }
+    let _ = rfd::MessageDialog::new()
+        .set_level(rfd::MessageLevel::Error)
+        .set_title("MusicConverter could not start")
+        .set_description(text)
+        .set_buttons(rfd::MessageButtons::Ok)
+        .show();
 }
 
 fn parse_screenshot_size(value: &str) -> [f32; 2] {
@@ -1276,34 +1366,41 @@ fn parse_screenshot_size(value: &str) -> [f32; 2] {
 /// going to work?", so this reports the FFmpeg it would use and the settings
 /// location. Exit status 1 when FFmpeg cannot be found.
 fn run_check() -> Result<()> {
+    use std::io::Write;
+
     let converter = Converter::new();
     let ffmpeg = &converter.ffmpeg_path;
 
-    println!("musicconverter {}", env!("CARGO_PKG_VERSION"));
-    println!(
+    // Ignore write errors: a closed pipe (`... | head`) must not panic into the
+    // startup error dialog.
+    let mut out = std::io::stdout();
+    let _ = writeln!(out, "musicconverter {}", env!("CARGO_PKG_VERSION"));
+    let _ = writeln!(
+        out,
         "settings: {}",
         settings::settings_path()
             .map(|p| p.display().to_string())
             .unwrap_or_else(|| "unavailable".into())
     );
-    println!("ffmpeg:   {}", ffmpeg.display());
+    let _ = writeln!(out, "ffmpeg:   {}", ffmpeg.display());
 
     match std::process::Command::new(ffmpeg).arg("-version").output() {
         Ok(output) if output.status.success() => {
             let text = String::from_utf8_lossy(&output.stdout);
-            println!(
+            let _ = writeln!(
+                out,
                 "ffmpeg:   {}",
                 text.lines().next().unwrap_or("(no version)")
             );
             Ok(())
         }
         Ok(output) => {
-            eprintln!("ffmpeg:   exited with {}", output.status);
+            let _ = writeln!(out, "ffmpeg:   exited with {}", output.status);
             std::process::exit(1);
         }
         Err(error) => {
-            eprintln!("ffmpeg:   not runnable ({error})");
-            eprintln!("Install FFmpeg, or point Settings at ffmpeg.exe.");
+            let _ = writeln!(out, "ffmpeg:   not runnable ({error})");
+            let _ = writeln!(out, "Install FFmpeg, or point Settings at ffmpeg.exe.");
             std::process::exit(1);
         }
     }

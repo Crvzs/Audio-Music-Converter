@@ -4,6 +4,24 @@ All notable changes are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.3] - 2026-12-08
+
+### Fixed
+
+- The app now starts on systems whose graphics driver only offers OpenGL 1.1:
+  fresh virtual machines, Remote Desktop sessions and software-only adapters.
+  Rendering goes through wgpu/Direct3D 12, which falls back to the Windows WARP
+  software adapter. Those systems previously showed a console window that closed
+  immediately, because the OpenGL context could not be created.
+- A startup failure now shows an error dialog and writes a `crash.log` next to
+  the settings file instead of the window flashing and disappearing.
+
+### Changed
+
+- The console window no longer stays open behind the app when it is launched
+  from Explorer or the Start menu; command-line flags still work from a
+  terminal.
+
 ## [0.1.2] - 2026-12-08
 
 ### Fixed
