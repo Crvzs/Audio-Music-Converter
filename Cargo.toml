@@ -24,7 +24,7 @@ winresource = "0.1"
 # `egui-wgpu/default`, which is what enables wgpu's platform backends (DX12,
 # Metal, Vulkan, GLES). Compiling wgpu without them fails at startup with
 # "No wgpu backend feature that is implemented for the target platform".
-eframe = { version = "0.32", features = ["wgpu"] }
+eframe = { version = "0.38", features = ["wgpu"] }
 egui = { version = "0.32", features = ["accesskit", "default_fonts"] }
 tokio = { version = "1.42", features = ["full"] }
 serde = { version = "1.0", features = ["derive"] }
