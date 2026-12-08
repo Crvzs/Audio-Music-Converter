@@ -3,9 +3,11 @@
 // Supports FLAC, MP3, WAV, OGG, AAC
 // Uses dBpoweramp naming template format for output files
 
-// Release builds hide their console window when launched from Explorer; see
-// `hide_own_console`. The binary stays console-subsystem so `--help` and
-// `--check` keep writing to the terminal like any other command-line tool.
+// Release builds are GUI executables: launching from Explorer, the Start menu or
+// the installer never opens a console window. `attach_console_for_cli` reattaches
+// to the caller's terminal when command-line flags are used, so `--help` and
+// `--check` still print. Debug builds keep their console for development.
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -1184,11 +1186,10 @@ fn drag_overlay(ctx: &Context) {
 }
 
 fn main() -> Result<()> {
-    // Started from Explorer or the Start menu: there is a console window that
-    // Windows created just for us, and it must not sit behind the app. Started
-    // from a terminal, the console belongs to the shell and is left alone.
-    if std::env::args_os().len() == 1 {
-        hide_own_console();
+    // A GUI-subsystem process starts without std handles. When flags are given,
+    // attach to the terminal that launched us so the output is visible.
+    if std::env::args_os().len() > 1 {
+        attach_console_for_cli();
     }
 
     // Never exit silently: a startup failure would otherwise look like the
@@ -1292,44 +1293,84 @@ fn main() -> Result<()> {
     Ok(())
 }
 
-/// Hide the console window Windows created for this process.
+/// Give a GUI-subsystem process the terminal that launched it.
 ///
-/// A console-subsystem app launched from Explorer gets a console of its own; it
-/// would otherwise stay open behind the GUI. When the app is started from a
-/// terminal, `GetConsoleProcessList` returns the shell as well, and the console
-/// is left untouched so the user's window survives.
+/// Windows gives GUI executables no standard handles, so `--check` and `--help`
+/// would print into the void. If the handles are already valid (CI, or a shell
+/// that redirected them) they are left alone; otherwise the process attaches to
+/// the parent console and rebinds stdout/stderr to `CONOUT$`.
 #[cfg(all(windows, not(debug_assertions)))]
-fn hide_own_console() {
+fn attach_console_for_cli() {
+    use core::ffi::c_void;
+
     #[link(name = "kernel32")]
     extern "system" {
-        fn GetConsoleProcessList(process_list: *mut u32, count: u32) -> u32;
-        fn GetConsoleWindow() -> *mut core::ffi::c_void;
+        fn AttachConsole(process_id: u32) -> i32;
+        fn GetStdHandle(which: u32) -> *mut c_void;
+        fn SetStdHandle(which: u32, handle: *mut c_void) -> i32;
+        fn CreateFileW(
+            file_name: *const u16,
+            desired_access: u32,
+            share_mode: u32,
+            security: *mut c_void,
+            creation: u32,
+            flags: u32,
+            template: *mut c_void,
+        ) -> *mut c_void;
     }
-    #[link(name = "user32")]
-    extern "system" {
-        fn ShowWindow(window: *mut core::ffi::c_void, command: i32) -> i32;
-    }
-    const SW_HIDE: i32 = 0;
 
-    // Two entries are enough to tell "only me" from "shared with a shell".
-    let mut processes = [0u32; 2];
-    let count = unsafe { GetConsoleProcessList(processes.as_mut_ptr(), 2) };
-    if count == 1 {
-        let window = unsafe { GetConsoleWindow() };
-        if !window.is_null() {
-            unsafe {
-                ShowWindow(window, SW_HIDE);
-            }
-        }
+    const ATTACH_PARENT_PROCESS: u32 = u32::MAX;
+    const STD_OUTPUT_HANDLE: u32 = (-11i32) as u32;
+    const STD_ERROR_HANDLE: u32 = (-12i32) as u32;
+    const GENERIC_READ: u32 = 0x8000_0000;
+    const GENERIC_WRITE: u32 = 0x4000_0000;
+    const FILE_SHARE_READ: u32 = 1;
+    const FILE_SHARE_WRITE: u32 = 2;
+    const OPEN_EXISTING: u32 = 3;
+
+    fn invalid(handle: *mut c_void) -> bool {
+        handle.is_null() || handle == (-1isize) as *mut c_void
+    }
+
+    // Already redirected to a pipe or file: the inherited handles are correct.
+    if !invalid(unsafe { GetStdHandle(STD_OUTPUT_HANDLE) }) {
+        return;
+    }
+
+    if unsafe { AttachConsole(ATTACH_PARENT_PROCESS) } == 0 {
+        return;
+    }
+
+    let name = [
+        'C' as u16, 'O' as u16, 'N' as u16, 'O' as u16, 'U' as u16, 'T' as u16, '$' as u16, 0,
+    ];
+    let console = unsafe {
+        CreateFileW(
+            name.as_ptr(),
+            GENERIC_READ | GENERIC_WRITE,
+            FILE_SHARE_READ | FILE_SHARE_WRITE,
+            core::ptr::null_mut(),
+            OPEN_EXISTING,
+            0,
+            core::ptr::null_mut(),
+        )
+    };
+    if invalid(console) {
+        return;
+    }
+
+    unsafe {
+        SetStdHandle(STD_OUTPUT_HANDLE, console);
+        SetStdHandle(STD_ERROR_HANDLE, console);
     }
 }
 
 #[cfg(not(all(windows, not(debug_assertions))))]
-fn hide_own_console() {}
+fn attach_console_for_cli() {}
 
 /// Report a fatal startup problem where the user can see it.
 ///
-/// A double-clicked release hides its console, so a failure would otherwise look
+/// A double-clicked release has no console, so a failure would otherwise look
 /// like the window flashing and disappearing. The message is also written next
 /// to the settings file so it can be attached to a bug report.
 fn report_fatal(message: &str) {

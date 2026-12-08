@@ -125,10 +125,15 @@ $ffmpegVersionLine = (($versionOutput -split "`n")[0]).Trim()
 $ffmpegExeHash = (Get-FileHash $ffmpegExe -Algorithm SHA256).Hash
 
 # Prove the staged app resolves the ffmpeg beside it, not something on PATH.
+# The exe is a GUI-subsystem binary, so it must be started with redirected
+# handles and -Wait: `&` returns immediately and captures nothing.
 Write-Host "Checking the staged app against the bundled FFmpeg..."
-$checkOutput = (& (Join-Path $stage "musicconverter.exe") --check 2>&1) -join "`n"
-if ($LASTEXITCODE -ne 0) {
-    Fail "The staged app cannot run the bundled FFmpeg:`n$checkOutput"
+$checkOut = Join-Path $cache "check.out.txt"
+$checkErr = Join-Path $cache "check.err.txt"
+$check = Start-Process -FilePath (Join-Path $stage "musicconverter.exe") -ArgumentList "--check" -RedirectStandardOutput $checkOut -RedirectStandardError $checkErr -Wait -PassThru
+$checkOutput = ((Get-Content $checkOut -Raw -ErrorAction SilentlyContinue) + "`n" + (Get-Content $checkErr -Raw -ErrorAction SilentlyContinue))
+if ($check.ExitCode -ne 0) {
+    Fail "The staged app cannot run the bundled FFmpeg (exit $($check.ExitCode)):`n$checkOutput"
 }
 if ($checkOutput -notmatch [regex]::Escape($ffmpegExe)) {
     Fail "The staged app did not resolve the bundled ffmpeg at $ffmpegExe`n$checkOutput"

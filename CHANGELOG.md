@@ -4,6 +4,15 @@ All notable changes are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.4] - 2026-12-08
+
+### Changed
+
+- Launching MusicConverter from Explorer, the Start menu or the installer no
+  longer opens a console window. The release executable is now a GUI-subsystem
+  binary. Command-line flags still print when the app is started from a terminal,
+  and the release scripts capture `--check` output through redirected handles.
+
 ## [0.1.3] - 2026-12-08
 
 ### Fixed

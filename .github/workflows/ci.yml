@@ -50,4 +50,11 @@ jobs:
           }
 
       - name: Smoke test the binary
-        run: .\target\release\musicconverter.exe --check
+        shell: pwsh
+        run: |
+          $out = Join-Path $env:RUNNER_TEMP "check.out.txt"
+          $err = Join-Path $env:RUNNER_TEMP "check.err.txt"
+          $process = Start-Process -FilePath ".\target\release\musicconverter.exe" -ArgumentList "--check" -RedirectStandardOutput $out -RedirectStandardError $err -Wait -PassThru
+          Get-Content $out
+          if ($process.ExitCode -ne 0) { throw "musicconverter --check exited with $($process.ExitCode)" }
+          if (-not (Select-String -Path $out -Pattern "musicconverter")) { throw "no --check output captured" }
