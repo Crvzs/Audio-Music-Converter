@@ -4,7 +4,19 @@ All notable changes are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.1.0] — 2026-12-07
+## [0.1.1] - 2026-12-08
+
+Dependency and tooling refresh. No user-facing behaviour changes.
+
+### Changed
+
+- `directories` 5.0.1 -> 6.0.0. The settings location is unchanged
+  (`%APPDATA%\musicconverter\MusicConverter\config\settings.json`), verified by
+  building the app with the new major and running `--check`.
+- `walkdir` 2.5.1, `anyhow` 1.0.105, `regex` 1.13.2, `which` 8.0.7.
+- CI: `actions/checkout` v7 and `softprops/action-gh-release` v3.
+
+## [0.1.0] - 2026-12-07
 
 First public release. A batch audio converter in the Observer OS skin, with a
 clean-room reimplementation of dBpoweramp's naming-template language.
